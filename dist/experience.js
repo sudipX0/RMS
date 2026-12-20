@@ -220,16 +220,25 @@ function hideOfferPopup(mark=true){
  $('#offer-pop').innerHTML='';
  if(mark)markOffersSeen();
 }
-function offerSheetCard(o){
- const details='<button class="sheet-offer-action" type="button" onclick="offerDetail(\''+o.id+'\',true)">'+(o.code?'View &amp; apply':'View offer')+'</button>';
- return '<article class="sheet-offer"><div class="sheet-offer-photo">'+photo(o.image,o.title)+'<span class="sheet-offer-discount">'+esc(o.discount)+'</span></div><div class="sheet-offer-body"><span class="sheet-offer-date">'+icon('CalendarDays')+' Until '+esc(dateLabel(o.end))+'</span><h3>'+esc(o.title)+'</h3>'+(o.code?'<div class="sheet-offer-amount"><span class="sheet-promo-code">'+icon('Tag')+' '+esc(o.code)+'</span></div>':'<div class="sheet-offer-amount"><strong>'+money(o.price)+'</strong>'+(Number(o.old)>Number(o.price)?'<del>'+money(o.old)+'</del>':'')+'</div>')+'<p>'+esc(o.description)+'</p>'+details+'</div></article>';
+function offerSheetValue(o){
+ return o.code?'<span class="sheet-promo-code">'+icon('Tag')+' '+esc(o.code)+'</span>':'<span class="sheet-offer-amount"><strong>'+money(o.price)+'</strong>'+(Number(o.old)>Number(o.price)?'<del>'+money(o.old)+'</del>':'')+'</span>';
+}
+function offerSheetCard(o,featured=false){
+ const click='offerDetail(\''+o.id+'\',true)', label=o.code?'View & apply':'View offer', date='Until '+esc(dateLabel(o.end));
+ if(featured)return '<article class="sheet-feature"><div class="sheet-feature-art">'+photo(o.image,'')+'<div class="sheet-feature-caption"><span class="sheet-feature-discount">'+esc(o.discount)+'</span><h3>'+esc(o.title)+'</h3><span class="sheet-feature-date">'+icon('CalendarDays')+' '+date+'</span></div></div><div class="sheet-feature-body"><p>'+esc(o.description)+'</p><div class="sheet-feature-actions">'+offerSheetValue(o)+'<button class="sheet-offer-action" type="button" onclick="'+click+'">'+esc(label)+'</button></div></div></article>';
+ return '<button class="sheet-offer" type="button" aria-label="'+esc(label+' — '+o.title+', '+o.discount+', '+dateLabel(o.end))+'" onclick="'+click+'"><span class="sheet-offer-photo">'+photo(o.image,'')+'</span><span class="sheet-offer-body"><span class="sheet-offer-top"><strong class="sheet-offer-name">'+esc(o.title)+'</strong><span class="sheet-offer-discount">'+esc(o.discount)+'</span></span><span class="sheet-offer-meta">'+offerSheetValue(o)+'<span class="sheet-offer-date">'+date+'</span></span></span><span class="sheet-offer-view" aria-hidden="true">Details</span></button>';
+}
+function offersCollection(offers){
+ if(!offers.length)return '<p class="sheet-empty">Check the menu for our regular dishes.</p>';
+ const featured=offers.find(o=>o.code)||offers[0], other=offers.filter(o=>o.id!==featured.id);
+ return offerSheetCard(featured,true)+(other.length?'<div class="sheet-collection-heading"><h3>More dining offers</h3></div><div class="sheet-offer-grid">'+other.map(o=>offerSheetCard(o)).join('')+'</div>':'');
 }
 function openOfferSheet(automatic=false){
  clearTimeout(offerTimer);
  const offers=activeOffers();if(automatic&&(!offers.length||route!=='home'||!db.settings.popup||$('#overlay').innerHTML||window.scrollY>innerHeight*.85))return;
  const existing=$('#overlay [role="dialog"]'),focus=existing?modalFocus:document.activeElement;
  modalFocus=focus;dismissOrderFeedback();
- $('#overlay').innerHTML='<div class="modal-backdrop offer-sheet-backdrop" onclick="if(event.target===this)hideOfferPopup()"><section class="offers-sheet" role="dialog" aria-modal="true" aria-labelledby="offers-sheet-title"><header class="offers-sheet-header"><div><h2 id="offers-sheet-title">Special offers</h2><p>'+(offers.length?offers.length+' '+(offers.length===1?'offer':'offers')+' available for dine-in':'No active offers at the moment.')+'</p></div><button type="button" class="sheet-close" aria-label="Close special offers" onclick="hideOfferPopup()">'+icon('X')+'</button></header><div class="offers-sheet-content">'+(offers.length?'<div class="sheet-offer-grid">'+offers.map(offerSheetCard).join('')+'</div>':'<p class="sheet-empty">Check the menu for our regular dishes.</p>')+'</div><footer class="offers-sheet-footer"><button type="button" class="btn ghost" onclick="hideOfferPopup()">Continue browsing</button>'+(route!=='offers'?'<a class="btn" href="#offers" onclick="hideOfferPopup()">View all offers</a>':'')+'</footer></section></div>';
+ $('#overlay').innerHTML='<div class="modal-backdrop offer-sheet-backdrop" onclick="if(event.target===this)hideOfferPopup()"><section class="offers-sheet" role="dialog" aria-modal="true" aria-labelledby="offers-sheet-title"><header class="offers-sheet-header"><div><h2 id="offers-sheet-title">Special offers</h2><p>'+(offers.length?offers.length+' '+(offers.length===1?'offer':'offers')+' available for dine-in':'No active offers at the moment.')+'</p></div><button type="button" class="sheet-close" aria-label="Close special offers" onclick="hideOfferPopup()">'+icon('X')+'</button></header><div class="offers-sheet-content">'+offersCollection(offers)+'</div><footer class="offers-sheet-footer">'+(route!=='offers'?'<a class="btn ghost" href="#offers" onclick="hideOfferPopup()">Explore all offers</a>':'<button type="button" class="btn ghost" onclick="hideOfferPopup()">Continue browsing</button>')+'</footer></section></div>';
  document.body.style.overflow='hidden';
  markOffersSeen();$('#overlay .sheet-close')?.focus({preventScroll:true});
 }

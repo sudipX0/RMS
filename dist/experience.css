@@ -687,38 +687,54 @@ body[data-route="home"] .hero-shade{background:linear-gradient(180deg,rgba(25,15
 @media(max-width:390px){.reservation-form.form-card{padding:12px}.reservation-plan .floor-legend{gap:8px}.reservation-heading-icon{width:40px;height:40px}.reservation-plan .floor-table-caption{font-size:10px}.reservation-plan .floor-table-state{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.hero-slide,.hero-slide img,.hero-carousel-dots button span{transition:none!important;transform:none!important}.hero-inkline::before,.hero-inkline::after{animation:none!important;clip-path:none!important}}
 
-/* v14: a right-side promotion drawer and contextual meal pairings.
-   All styles are scoped to the new surfaces; the existing page layout stays intact. */
-/* A full-height right drawer leaves the restaurant visible behind it. */
-.offer-sheet-backdrop{align-items:stretch;justify-content:flex-end;padding:0;background:#1c120c8f;backdrop-filter:none}
-.offers-sheet{position:relative;width:min(550px,calc(100% - 28px));height:100%;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;background:#fffdf8;border-left:1px solid #e0d2c5;border-radius:14px 0 0 14px;box-shadow:-16px 0 52px #1d110d35;overflow:hidden;animation:offer-sheet-slide .36s cubic-bezier(.2,.75,.3,1) both}
-@keyframes offer-sheet-slide{from{transform:translateX(100%)}to{transform:translateX(0)}}
-.offers-sheet-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:26px 24px 22px;border-bottom:1px solid #e7ddd0;flex-shrink:0}
-.offers-sheet-header h2{font:500 clamp(2.25rem,4vw,3.05rem)/.98 var(--display);letter-spacing:-.035em;margin:0;color:var(--ink)}
-.offers-sheet-header p{margin:8px 0 0;font-size:14px;color:#75665a}
-.sheet-close{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:transparent;color:#47342b;border:1px solid #e2d5c9;border-radius:50%;cursor:pointer}
-.sheet-close:hover{background:#f1e6dc;border-color:#d1b9a6}
-.sheet-close .icon{width:22px;height:22px}
-.offers-sheet-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px 24px 24px;flex:1}
-.sheet-offer-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;align-items:stretch}
-.sheet-offer{display:grid;grid-template-columns:145px minmax(0,1fr);min-width:0;overflow:hidden;border:1px solid #e5dacf;background:#fffdf8;border-radius:8px}
-.sheet-offer-photo{position:relative;min-height:185px;overflow:hidden;background:#ddccba}
-.sheet-offer-photo img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
-.sheet-offer-discount{position:absolute;top:11px;left:11px;display:inline-flex;align-items:center;background:#762735;color:#fff8ef;border:1px solid #ffffff30;border-radius:4px;padding:6px 9px;font:700 12px/1.2 var(--body);letter-spacing:.035em;box-shadow:0 2px 9px #25100d29}
-.sheet-offer-body{padding:13px 14px;display:flex;flex-direction:column;gap:7px;flex:1;min-width:0}
-.sheet-offer-date{display:flex;align-items:center;gap:5px;font-size:12px;line-height:1.3;color:#7c695d}
-.sheet-offer-date .icon{width:14px;height:14px;flex-shrink:0;color:#8c6c5a}
-.sheet-offer-body h3{font:600 24px/1.08 var(--display);letter-spacing:-.018em;margin:0;color:var(--ink)}
-.sheet-offer-amount{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:14px;line-height:1.4}
-.sheet-offer-amount strong{font-size:16px;color:#762735;font-weight:700;white-space:nowrap}
-.sheet-offer-amount del{color:#8a796a;font-size:12px;white-space:nowrap}
-.sheet-promo-code{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#762735;background:#f3e8e2;border:1px dashed #c7a8a1;border-radius:4px;padding:5px 7px;font-size:12px;letter-spacing:.025em}
-.sheet-promo-code .icon{width:14px;height:14px}
-.sheet-offer-body p{font:400 14px/1.45 var(--body);color:#74655b;margin:0 0 5px;flex:1}
-.sheet-offer-action{width:100%;min-height:40px;margin-top:auto;padding:8px 10px;background:transparent;color:#762735;border:1px solid #c8a8a6;border-radius:4px;text-align:center;font:600 14px/1.2 var(--body);cursor:pointer;transition:background-color .16s,color .16s,border-color .16s}
-.sheet-offer-action:hover{background:#762735;border-color:#762735;color:#fff9f2}
-.offers-sheet-footer{display:flex;align-items:center;justify-content:stretch;gap:10px;padding:14px 24px max(17px,env(safe-area-inset-bottom));border-top:1px solid #e7ddd0;background:#fcf8f0;flex-shrink:0}
-.offers-sheet-footer .btn{flex:1;min-height:44px;padding:10px 14px;text-align:center}
+/* v15: editorial offer card and a compact collection of dining promotions. */
+.offer-sheet-backdrop{align-items:center;justify-content:flex-end;padding:22px;background:#1c120c66;backdrop-filter:blur(2px)}
+.offers-sheet{position:relative;width:min(520px,100%);max-height:min(880px,calc(100dvh - 44px));display:flex;flex-direction:column;background:#fdfaf4;border:1px solid #e6d8c9;border-radius:20px;box-shadow:0 20px 72px #25150f53;overflow:hidden;animation:offer-sheet-slide .38s cubic-bezier(.22,.8,.26,1) both}
+@keyframes offer-sheet-slide{from{transform:translateX(calc(100% + 26px));opacity:.65}to{transform:translateX(0);opacity:1}}
+.offers-sheet-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 23px 17px;flex-shrink:0}
+.offers-sheet-header h2{font:500 clamp(2.3rem,4vw,2.8rem)/1 var(--display);letter-spacing:-.04em;margin:0;color:var(--ink)}
+.offers-sheet-header p{margin:5px 0 0;font:400 14px/1.35 var(--body);color:#76685e}
+.sheet-close{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:#f3eae0;color:#47342b;border:1px solid #e9ddd1;border-radius:50%;cursor:pointer}
+.sheet-close:hover{background:#eadacc;border-color:#d3bbab}
+.sheet-close .icon{width:21px;height:21px}
+.offers-sheet-content{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 23px 16px;flex:1 1 auto;scrollbar-width:thin;scrollbar-color:#cdbfb0 transparent}
+.sheet-feature{overflow:hidden;border-radius:12px;border:1px solid #e4d6c8;background:#fffdf8;box-shadow:0 3px 13px #4426190b}
+.sheet-feature-art{height:188px;position:relative;isolation:isolate;overflow:hidden;background:#332016}
+.sheet-feature-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 52%;z-index:-2}
+.sheet-feature-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#22110fe0,#21100b60 72%,#1e100b1a),linear-gradient(0deg,#23120d70,transparent 65%);z-index:-1}
+.sheet-feature-caption{position:absolute;left:20px;right:17px;bottom:17px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;color:#fff9ee}
+.sheet-feature-discount{font:700 clamp(2.5rem,5vw,3.25rem)/.92 var(--display);letter-spacing:-.035em;color:#ffe0ad;text-shadow:0 2px 15px #20100a40}
+.sheet-feature-caption h3{font:600 27px/1.08 var(--display);letter-spacing:-.015em;margin:3px 0 0;color:#fff9ee;overflow-wrap:anywhere}
+.sheet-feature-date{display:flex;align-items:center;gap:5px;font:500 12px/1.3 var(--body);color:#f3e4d1}
+.sheet-feature-date .icon{width:14px;height:14px}
+.sheet-feature-body{padding:15px 16px 16px}
+.sheet-feature-body p{font:400 15px/1.48 var(--body);color:#6d6057;margin:0 0 13px}
+.sheet-feature-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sheet-promo-code{display:inline-flex;align-items:center;gap:6px;font:700 13px/1.3 var(--body);color:#762735;background:#f3e8e2;border:1px dashed #c7a8a1;border-radius:5px;padding:9px 11px;letter-spacing:.02em;overflow-wrap:anywhere}
+.sheet-promo-code .icon{width:15px;height:15px;flex-shrink:0}
+.sheet-offer-action{min-height:44px;padding:10px 18px;background:#762735;color:#fff9f2;border:1px solid #762735;border-radius:6px;text-align:center;font:600 14px/1.2 var(--body);cursor:pointer;transition:background-color .16s,border-color .16s}
+.sheet-offer-action:hover{background:#62202d;border-color:#62202d}
+.sheet-collection-heading{display:flex;align-items:center;justify-content:space-between;margin:21px 0 10px;gap:12px}
+.sheet-collection-heading h3{font:600 22px/1.15 var(--display);color:var(--ink);margin:0}
+.sheet-offer-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.sheet-offer{width:100%;display:grid;grid-template-columns:85px minmax(0,1fr) auto;gap:12px;align-items:center;min-width:0;border:1px solid #e7ddd2;background:#fffdf8;border-radius:8px;padding:8px;text-align:left;cursor:pointer;transition:background .2s,border-color .2s;min-height:94px;color:var(--ink)}
+.sheet-offer:hover{background:#f8eee5;border-color:#c9a997}
+.sheet-offer:focus-visible,.sheet-offer-action:focus-visible,.sheet-close:focus-visible{outline:2px solid #762735;outline-offset:2px}
+.sheet-offer-photo{display:block;width:85px;height:77px;border-radius:5px;overflow:hidden;background:#ddccba}
+.sheet-offer-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.sheet-offer-body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sheet-offer-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 7px}
+.sheet-offer-name{font:600 22px/1.05 var(--display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.sheet-offer-discount{color:#762735;font:700 11px/1.3 var(--body);letter-spacing:.01em;white-space:nowrap}
+.sheet-offer-meta{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 10px}
+.sheet-offer-amount{display:inline-flex;align-items:baseline;gap:6px;flex-wrap:wrap;font:500 13px/1.3 var(--body)}
+.sheet-offer-amount strong{font-size:15px;color:#762735;font-weight:700;white-space:nowrap}
+.sheet-offer-amount del{color:#89776b;font-size:12px;white-space:nowrap}
+.sheet-offer-date{font:400 12px/1.4 var(--body);color:#78695e;white-space:nowrap}
+.sheet-offer-meta .sheet-promo-code{padding:4px 6px;font-size:12px}
+.sheet-offer-view{font:600 12px/1.3 var(--body);color:#762735;margin-inline:3px 5px;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.offers-sheet-footer{display:flex;justify-content:center;padding:13px 23px max(15px,env(safe-area-inset-bottom));border-top:1px solid #e9ded3;background:#fdfaf4;flex-shrink:0}
+.offers-sheet-footer .btn{width:100%;min-height:43px;padding:10px 16px;text-align:center;border-color:#ccb0aa;border-radius:6px}
 .sheet-empty{padding:18px;margin:0}
 .addon-section{border:1px solid #e2d5c8;background:#fbf7ef;border-radius:8px;padding:15px;margin:16px 0;min-width:0}
 .addon-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:9px;margin-bottom:11px}
@@ -756,22 +772,28 @@ body[data-route="home"] .hero-shade{background:linear-gradient(180deg,rgba(25,15
 .order-feedback-upsell .addon-add{height:38px;min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:3px;background:#fffdf8;border:1px solid #c9a9a7;border-radius:4px;padding:7px 10px;text-decoration:none;font:600 13px/1.2 var(--body)}
 .order-feedback-upsell .addon-add:hover{background:#762735;color:#fffdf8}
 @media(max-width:560px){
- .offers-sheet{width:calc(100% - 15px);border-radius:12px 0 0 12px}
- .offers-sheet-header{padding:20px 16px 18px}
- .offers-sheet-header h2{font-size:2.45rem}
- .offers-sheet-header p{font-size:13px;margin-top:6px}
+ .offer-sheet-backdrop{padding:10px;align-items:center}
+ .offers-sheet{width:100%;max-height:calc(100dvh - 20px);border-radius:15px}
+ .offers-sheet-header{padding:17px 15px 14px}
+ .offers-sheet-header h2{font-size:2.25rem}
+ .offers-sheet-header p{font-size:13px}
  .sheet-close{width:40px;height:40px;flex-basis:40px}
- .offers-sheet-content{padding:13px 12px 16px}
- .sheet-offer-grid{gap:10px}
- .sheet-offer{grid-template-columns:105px minmax(0,1fr)}
- .sheet-offer-photo{min-height:175px}
- .sheet-offer-discount{top:8px;left:7px;padding:5px 6px;font-size:11px}
- .sheet-offer-body{padding:11px;gap:6px}
- .sheet-offer-body h3{font-size:23px;line-height:1.06}
- .sheet-offer-body p{font-size:13px;line-height:1.45}
- .sheet-offer-action{min-height:40px;font-size:13px}
- .offers-sheet-footer{padding:12px 12px max(12px,env(safe-area-inset-bottom))}
- .offers-sheet-footer .btn{padding-inline:7px;font-size:13px}
+ .offers-sheet-content{padding:0 14px 14px}
+ .sheet-feature-art{height:175px}
+ .sheet-feature-caption{left:15px;bottom:14px}
+ .sheet-feature-caption h3{font-size:24px}
+ .sheet-feature-body{padding:12px 13px}
+ .sheet-feature-body p{font-size:14px}
+ .sheet-feature-actions{gap:8px}
+ .sheet-promo-code{padding:8px;font-size:12px}
+ .sheet-offer-action{padding-inline:12px;font-size:13px}
+ .sheet-collection-heading{margin-top:18px}
+ .sheet-offer{grid-template-columns:66px minmax(0,1fr);gap:7px 10px;padding:7px;min-height:83px}
+ .sheet-offer-photo{width:66px;height:68px;grid-row:span 2}
+ .sheet-offer-body{gap:5px}
+ .sheet-offer-name{font-size:21px}
+ .sheet-offer-view{grid-column:2;justify-self:start;margin:0}
+ .offers-sheet-footer{padding:10px 14px max(12px,env(safe-area-inset-bottom))}
  .addon-section{padding:12px}
  .addon-row{grid-template-columns:46px minmax(0,1fr) auto;gap:7px;padding:7px}
  .addon-row>img{height:46px;width:46px}

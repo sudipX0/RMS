@@ -1,5 +1,5 @@
 THE KATHMANDU - RESTAURANT & BAR
-Local source and assets export | Final prototype, version 14
+Local source and assets export | Final prototype, version 15
 
 QUICK START (WINDOWS)
 1. Right-click the ZIP and choose Extract All. Extract the entire archive.
@@ -24,8 +24,9 @@ one is busy. Open the exact address printed in the terminal.
 For Python on Windows, you can also run: py -3 serve.py
 Use Ctrl+C in the terminal to stop the server.
 
-VERSION 14 UPDATE
-- Special offers slide in from the right as a dismissible full-height sidebar.
+VERSION 15 UPDATE
+- Special offers slide in from the right as a floating promotional gallery
+  with a featured offer and concise clickable dining deals.
 - Contextual dish and drink recommendations appear during dine-in ordering.
 - Post-order extras create a separate draft order for the same table.
 
@@ -76,4 +77,4 @@ license files in dist/assets/. Restaurant imagery is illustrative.
 Site hosting credentials, deployment metadata and Git history are not
 included because they are unnecessary for local operation.
 
-Source revision: 883d24b43f84e177dc0af1aad295bc871ee666f6
+Source revision: e4d11d4d136cdf8590eea10332d6d070f3e02c28
