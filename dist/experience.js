@@ -1,5 +1,5 @@
 "use strict";
-/* Guest experience v11 — browser-local demonstration only. */
+/* Guest experience v13 — browser-local demonstration only. */
 const welcomeOffer={id:'online-welcome',title:'A little extra at your table',description:'Enjoy 10% off your food subtotal when ordering from your table with code KATHMANDU10.',image:A('momo'),old:0,price:0,discount:'10% OFF',start:future(-2),end:future(30),terms:'Illustrative dine-in offer. Applies to the food subtotal only. One code per order; availability and final terms require client approval.',cta:'Order at your table',published:true,code:'KATHMANDU10',percent:10};
 const tableNumbers=Array.from({length:12},(_,i)=>String(i+1).padStart(2,'0'));
 /* Floor plan: one illustrative dining room shared by guests and staff. */
@@ -41,13 +41,73 @@ function initExperienceData(){
 }
 initExperienceData();save();
 let cart=[];try{cart=JSON.parse(localStorage.getItem('kt-cart-v3')||'[]');if(!Array.isArray(cart))cart=[]}catch{}
-let diningTable='',tableNote='',promoCode='',testimonialIndex=0,toastOrderTimer,offerTimer,offerVisible=false,orderSearch='',orderFilter='All',lastOrderRef='';try{lastOrderRef=sessionStorage.getItem('kt-last-order')||'';diningTable=sessionStorage.getItem('kt-dining-table')||'';if(!tableNumbers.includes(diningTable))diningTable=''}catch{}
+let diningTable='',tableNote='',promoCode='',testimonialIndex=0,toastOrderTimer,offerTimer,orderSearch='',orderFilter='All',lastOrderRef='';try{lastOrderRef=sessionStorage.getItem('kt-last-order')||'';diningTable=sessionStorage.getItem('kt-dining-table')||'';if(!tableNumbers.includes(diningTable))diningTable=''}catch{}
 const saveCart=()=>{try{localStorage.setItem('kt-cart-v3',JSON.stringify(cart))}catch{}};
 const currentCart=()=>cart.map(item=>({item,menu:liveMenu().find(m=>m.id===item.id&&m.available)})).filter(x=>x.menu&&Number(x.item.qty)>0);
 const cartCount=()=>currentCart().reduce((n,x)=>n+x.item.qty,0);
 const promo=()=>activeOffers().find(o=>o.code&&o.code.toUpperCase()===promoCode.toUpperCase());
 const onlineOffer=()=>activeOffers().find(o=>o.code);
 const totals=()=>{let subtotal=currentCart().reduce((n,{item,menu})=>n+item.qty*menu.price,0),discount=promo()?Math.round(subtotal*(Number(promo().percent)||0)/100):0;return{subtotal,discount,total:subtotal-discount}};
+// Suggested pairings are editorial rules, not fabricated purchase statistics.
+const categoryPairings={
+ c1:['c5','c3','c6','c2','c4'],c2:['c5','c3','c1','c6','c4'],
+ c3:['c5','c1','c4','c2','c6'],c4:['c5','c3','c6','c1','c2'],
+ c5:['c2','c3','c1','c4','c6'],c6:['c5','c2','c1','c3','c4']
+};
+const dishPairings={
+ m1:['m7','m4','m2','m6'],m2:['m7','m4','m6','m1'],m3:['m7','m1','m4','m2'],
+ m4:['m7','m2','m6','m1'],m5:['m7','m6','m1'],m6:['m7','m1','m5'],
+ m7:['m2','m4','m1','m5'],m8:['m7','m2','m1']
+};
+function suggestedAddons(anchorId='',order=null,limit=3){
+ const menu=liveMenu(),draft=currentCart().map(({menu:m})=>m);
+ const ownOrder=order||db.orders.find(o=>o.id===lastOrderRef&&o.table===diningTable&&!['Cancelled','Served'].includes(o.status));
+ const previous=(ownOrder?.items||[]).map(x=>menu.find(m=>m.name===x.name)).filter(Boolean);
+ const context=[...draft,...previous],orderedIds=new Set(context.map(m=>m.id)),orderedNames=new Set((ownOrder?.items||[]).map(m=>m.name));
+ if(!context.length)return [];
+ const anchor=menu.find(m=>m.id===anchorId)||context[context.length-1];
+ const mains=context.filter(m=>!['c5','c6'].includes(m.category)),isPlant=m=>/^(vegetarian|vegan)$/i.test(m.diet||'');
+ // Keep explicitly plant-based meals paired with other plant-based food;
+ // beverages still appear, with their actual published dietary labels.
+ const plantOnly=mains.length>0&&mains.every(isPlant),veganOnly=plantOnly&&mains.every(m=>/^vegan$/i.test(m.diet||''));
+ const hasDrink=context.some(m=>m.category==='c5'),hasDessert=context.some(m=>m.category==='c6');
+ const byId=dishPairings[anchor?.id]||[],byCategory=categoryPairings[anchor?.category]||['c5','c3','c6','c1','c2','c4'];
+ const rank=m=>{
+  let score=0,idx=byId.indexOf(m.id),ci=byCategory.indexOf(m.category);
+  if(idx>=0)score+=100-idx*12;
+  if(ci>=0)score+=42-ci*6;
+  if(m.category==='c5'&&!hasDrink)score+=65;
+  if(m.category==='c6'&&!hasDessert)score+=22;
+  if(m.category===anchor?.category)score-=35;
+  return score;
+ };
+ const candidates=menu.filter(m=>m.available&&!orderedIds.has(m.id)&&!orderedNames.has(m.name)&&(!plantOnly||m.category==='c5'||(veganOnly?/^vegan$/i.test(m.diet||''):isPlant(m)))).sort((a,b)=>rank(b)-rank(a)||a.price-b.price);
+ // One suggestion per category first for a useful variety of pairings.
+ const chosen=[],categories=new Set();
+ for(const m of candidates){if(categories.has(m.category))continue;chosen.push(m);categories.add(m.category);if(chosen.length===limit)return chosen}
+ return [...chosen,...candidates.filter(m=>!chosen.includes(m))].slice(0,limit);
+}
+function pairingLabel(m){
+ return ({c5:'A refreshing drink',c6:'Something sweet',c3:'A plate to share',c2:'A plate to share',c1:'A Nepali favourite',c4:'Something hearty'})[m.category]||categoryName(m.category);
+}
+function suggestionRow(m,context){
+ return '<article class="addon-row"><img src="'+imgURL(m.image)+'" alt=""><div class="addon-copy"><strong>'+esc(m.name)+'</strong><span>'+esc(pairingLabel(m))+'</span><b>'+money(m.price)+'</b></div><button type="button" class="addon-add" data-addon-id="'+esc(m.id)+'" aria-label="Add '+esc(m.name)+(context==='track'?' to a new order':' to your order')+'" onclick="addSuggestion(\''+m.id+'\',\''+context+'\')">'+icon('Plus')+'<span>Add</span></button></article>';
+}
+function recommendationSection(context='cart',order=null,limit=3){
+ if(!diningTable||(context==='track'&&(order?.table!==diningTable||order?.status==='Cancelled')))return '';
+ const recs=suggestedAddons('',order,limit);if(!recs.length)return '';
+ const title=context==='track'?'A little something extra?':'Complete your meal';
+ const sub=context==='track'?'Add to a separate order for your table.':'A few things that pair well with your selection.';
+ return '<section class="addon-section addon-'+context+'" aria-label="'+title+'"><div class="addon-heading"><div><h3>'+title+'</h3><p>'+sub+'</p></div>'+icon('UtensilsCrossed')+'</div><div class="addon-list">'+recs.map(m=>suggestionRow(m,context)).join('')+'</div></section>';
+}
+function addSuggestion(mid,context){
+ const existing=currentCart().some(x=>x.menu.id===mid);
+ if(existing){toast('That dish is already in your draft order.');return}
+ if(!addFood(mid,1,'','suggestion'))return;
+ if(context==='track')openCart();
+ else if(context==='cart'){$('#cart-content .addon-add')?.focus({preventScroll:true});}
+ else if(context==='checkout'){$('#checkout-summary .addon-add')?.focus({preventScroll:true});}
+}
 const imageEager=(s,alt,cl='')=>'<img class="'+cl+'" src="'+imgURL(s)+'" alt="'+esc(alt)+'" fetchpriority="high">';
 const heroBanner=()=>db.pages.home.banner===defaults.pages.home.banner?A('cinematic-family'):db.pages.home.banner;
 function guestHeader3(){
@@ -81,7 +141,7 @@ function footer3(){
 function socialPreview(label){modal('<div class="success social-preview"><div class="check">'+icon(label)+'</div><h2>'+esc(label)+'</h2><p>The restaurant’s official '+esc(label)+' link will be available once confirmed by the team.</p>'+action('Continue exploring','closeModal()')+'</div>')}
 function food(m){let q=currentCart().find(x=>x.item.id===m.id&&!x.item.note)?.item.qty||0;return '<article class="food-card order-food"><button class="food-media" type="button" aria-label="View '+esc(m.name)+' details" onclick="foodDetail(\''+m.id+'\')">'+photo(m.image,m.name)+(m.available?'':'<span class="food-tag unavailable">Unavailable</span>')+'</button><div class="food-body"><div class="food-kicker"><span>'+esc(categoryName(m.category))+'</span>'+(m.diet?'<span class="diet-label">'+icon('Leaf')+esc(m.diet)+'</span>':'')+'</div><div class="food-title"><h3>'+esc(m.name)+'</h3></div><p>'+esc(m.description)+'</p><div class="food-order-row"><span class="price">'+money(m.price)+'</span>'+(m.available?(q?'<div class="mini-qty" data-food-qty="'+esc(m.id)+'"><button aria-label="Remove one '+esc(m.name)+'" onclick="changeSimple(\''+m.id+'\',-1)">'+icon('Minus')+'</button><span>'+q+'</span><button aria-label="'+(diningTable?'Add one ':'Choose table to add one ')+esc(m.name)+'" onclick="addFood(\''+m.id+'\')">'+icon(diningTable?'Plus':'MapPin')+'</button></div>':'<button class="add-food '+(!diningTable?'needs-table':'')+'" aria-label="'+(diningTable?'Add '+esc(m.name)+' to order':'Choose table to order '+esc(m.name))+'" onclick="addFood(\''+m.id+'\')">'+icon(diningTable?'Plus':'MapPin')+'<span>'+(diningTable?'Add':'Choose table')+'</span></button>'):'<button disabled class="add-food">Unavailable</button>')+'</div></div></article>'}
 function offer(o){let status=offerStatus(o);return '<article class="offer-card offer-v3"><div class="offer-image">'+photo(o.image,o.title)+'<span class="discount">'+esc(status==='Active'?o.discount:status)+'</span></div><div class="offer-info"><div class="offer-date">'+icon('CalendarDays')+' Until '+esc(dateLabel(o.end))+'</div><h3>'+esc(o.title)+'</h3><p>'+esc(o.description)+'</p>'+(o.code?'<div class="offer-code">'+icon('Tag')+' <span>'+esc(o.code)+'</span></div>':'<div class="offer-price"><span class="price">'+money(o.price)+'</span><del>'+money(o.old)+'</del></div>')+action(o.code?'Get offer':'View offer',"offerDetail('"+o.id+"')",'ghost small')+'</div></article>'}
-function promoBand(){let o=onlineOffer()||activeOffers()[0];if(!o)return '';return '<section class="promo-band" aria-label="Featured dining offer"><div class="wrap promo-inner"><div class="promo-emblem">'+icon('TicketPercent')+'</div><div class="promo-message"><strong>'+esc(o.code?o.discount+' on your table order':o.title+' · '+o.discount)+'</strong><span>'+esc(o.code?'Use code '+o.code:'Until '+dateLabel(o.end))+'</span></div><button class="promo-action" onclick="offerDetail(\''+o.id+'\')">View offer</button></div></section>'}
+function promoBand(){let o=onlineOffer()||activeOffers()[0];if(!o)return '';return '<section class="promo-band" aria-label="Featured dining offer"><div class="wrap promo-inner"><div class="promo-emblem">'+icon('TicketPercent')+'</div><div class="promo-message"><strong>'+esc(o.code?o.discount+' on your table order':o.title+' · '+o.discount)+'</strong><span>'+esc(o.code?'Use code '+o.code:'Until '+dateLabel(o.end))+'</span></div><button class="promo-action" onclick="drawer()">View offers</button></div></section>'}
 function sectionHeading(title,desc='',extra=''){return '<div class="section-head section-head-refined"><div><h2>'+esc(title)+'</h2>'+(desc?'<p>'+esc(desc)+'</p>':'')+'</div>'+extra+'</div>'}
 function testimonialsHTML(){let list=db.testimonials.filter(x=>x.published);if(!list.length)return '';let x=list[testimonialIndex%list.length];return '<div class="testimonial-content" id="testimonial-content"><div class="testimonial-main"><blockquote>“'+esc(x.quote)+'”</blockquote><div class="testimonial-author"><strong>'+esc(x.name)+'</strong><span>'+esc(x.context)+'</span></div></div><div class="testimonial-controls"><button class="review-nav" aria-label="Previous testimonial" onclick="moveReview(-1)">'+icon('ChevronLeft')+'</button><div class="review-dots">'+list.map((_,i)=>'<button aria-label="Show testimonial '+(i+1)+'" aria-pressed="'+(i===testimonialIndex%list.length)+'" class="'+(i===testimonialIndex%list.length?'active':'')+'" onclick="setReview('+i+')"></button>').join('')+'</div><button class="review-nav" aria-label="Next testimonial" onclick="moveReview(1)">'+icon('ChevronRight')+'</button></div></div>'}
 function setReview(i){testimonialIndex=i;let node=$('#testimonial-content');if(node){let label=document.activeElement?.getAttribute('aria-label');node.outerHTML=testimonialsHTML();if(label){[...document.querySelectorAll('#testimonial-content button')].find(b=>b.getAttribute('aria-label')===label)?.focus({preventScroll:true})}}}
@@ -122,36 +182,63 @@ function updateCartUI(){
  if($('#cart-content'))renderCartContent();
  if($('#checkout-summary'))$('#checkout-summary').innerHTML=checkoutSummary();
 }
-function addFood(mid,qty=1,note=''){
- if(!diningTable){requestTableSelection();return false}
+function addFood(mid,qty=1,note='',source='menu'){
+ if(!diningTable){requestTableSelection($('#cart-content')?'cart':route==='checkout'?'checkout':'menu');return false}
  let m=liveMenu().find(x=>x.id===mid&&x.available);if(!m){toast('This dish is not available right now.');return false}
  qty=Math.max(1,Math.min(50,Math.floor(Number(qty)||1)));note=String(note||'').trim().slice(0,200);
  let x=cart.find(x=>x.id===mid&&x.note===note);if(x)x.qty=Math.min(50,x.qty+qty);else cart.push({key:id(),id:mid,qty,note});
- saveCart();updateCartUI();cartFeedback(m);return true;
+ saveCart();updateCartUI();
+ if(source==='menu'&&!$('#cart-content')&&['home','menu'].includes(route))cartFeedback(m);
+ else if($('#cart-content')){const status=$('#cart-add-status');if(status)status.textContent=m.name+' added to your order.'}
+ else toast(m.name+' added to your order.');
+ return true;
 }
 function changeSimple(mid,delta){let x=cart.find(x=>x.id===mid&&!x.note);if(x)changeCart(x.key,delta);else if(delta>0)addFood(mid)}
 function changeCart(key,delta){if(delta>0&&!diningTable){requestTableSelection($('#cart-content')?'cart':'menu');return}let x=cart.find(x=>x.key===key);if(!x)return;x.qty=Math.max(0,Math.min(50,x.qty+delta));cart=cart.filter(i=>i.qty>0);saveCart();updateCartUI()}
 function removeCart(key){cart=cart.filter(x=>x.key!==key);saveCart();updateCartUI();toast('Item removed from your order.')}
-function cartFeedback(m){$('#toast').innerHTML='<div class="order-feedback" role="status"><img src="'+imgURL(m.image)+'" alt=""><div><strong>'+esc(m.name)+' added</strong><small>'+cartCount()+' '+(cartCount()===1?'item':'items')+' in your order</small></div><button onclick="openCart();document.querySelector(\'#toast\').innerHTML=\'\'">View order</button></div>';clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').innerHTML='',6500)}
+function dismissOrderFeedback(){clearTimeout(toastTimer);$('#toast').innerHTML=''}
+function cartFeedback(m){
+ const r=suggestedAddons(m.id,null,1)[0];
+ $('#toast').innerHTML='<div class="order-feedback order-feedback-upsell" aria-label="Dish added to order"><div class="feedback-top"><img src="'+imgURL(m.image)+'" alt=""><div><strong>'+esc(m.name)+' added</strong><small>'+cartCount()+' '+(cartCount()===1?'item':'items')+' in your order</small></div><button class="feedback-view" type="button" onclick="openCart()">View order</button><button class="feedback-dismiss" type="button" aria-label="Dismiss order notification" onclick="dismissOrderFeedback()">'+icon('X')+'</button></div>'+(r?'<div class="feedback-pairing"><div class="feedback-label">Pairs well with your order</div>'+suggestionRow(r,'feedback')+'</div>':'')+'</div>';
+ clearTimeout(toastTimer);
+ const expire=()=>{const el=$('.order-feedback-upsell');if(el&&(el.matches(':hover')||el.contains(document.activeElement)))toastTimer=setTimeout(expire,2000);else dismissOrderFeedback()};
+ toastTimer=setTimeout(expire,r?12000:6500);
+}
 function submitDishOrder(event,mid){event.preventDefault();const f=event.currentTarget.elements;if(!diningTable){closeModal();requestTableSelection();return}if(addFood(mid,f.quantity.value,f.note.value)){closeModal();openCart()}}
 function foodDetail(i){let m=liveMenu().find(x=>x.id===i);if(!m)return;let related=liveMenu().filter(x=>x.id!==i&&(x.category===m.category||x.featured)).slice(0,3);modal('<div class="detail-layout"><div class="detail-photo">'+photo(m.image,m.name)+'</div><div class="detail-content">'+eyebrow(categoryName(m.category))+'<h2>'+esc(m.name)+'</h2><div class="detail-priceline"><span class="price">'+money(m.price)+'</span><span class="pill '+(m.available?'green':'red')+'">'+(m.available?'Available':'Currently unavailable')+'</span></div><p>'+esc(m.description)+'</p>'+(m.diet?'<div class="detail-diet">'+icon('Leaf')+esc(m.diet)+'</div>':'')+(m.available?'<form class="detail-order-form" onsubmit="submitDishOrder(event,\''+m.id+'\')"><label class="field"><span>Special instructions (optional)</span><input name="note" maxlength="200" placeholder="E.g. no onions"></label><div class="detail-order-bottom"><label class="field"><span>Quantity</span><input type="number" name="quantity" min="1" max="50" value="1" required></label><button type="submit" class="btn">'+icon(diningTable?'ShoppingBag':'MapPin')+(diningTable?' Add to order':' Choose table to order')+'</button></div></form>':action('Continue browsing','closeModal()','ghost'))+'</div></div>'+(related.length?'<div class="detail-related"><h3>You might also enjoy</h3><div class="grid three">'+related.map(x=>'<button class="gallery-tile" onclick="foodDetail(\''+x.id+'\')">'+photo(x.image,x.name)+'<div>'+esc(x.name)+'<small>'+money(x.price)+'</small></div></button>').join('')+'</div></div>':''),true)}
-function offerDetail(i){
- let o=db.offers.find(x=>x.id===i);if(!o)return;hideOfferPopup(false);let status=offerStatus(o);
- modal('<div class="detail-layout offer-detail"><div class="detail-photo">'+photo(o.image,o.title)+'</div><div class="detail-content">'+eyebrow(o.code?'Dine-in ordering offer':'Dining offer')+'<h2>'+esc(o.title)+'</h2><div class="detail-priceline">'+(o.code?'<span class="pill red">'+esc(o.discount)+'</span><span class="offer-code">'+icon('Tag')+esc(o.code)+'</span>':'<span class="price">'+money(o.price)+'</span><del>'+money(o.old)+'</del><span class="pill red">'+esc(status==='Active'?o.discount:status)+'</span>')+'</div><p>'+esc(o.description)+'</p><div class="offer-date">'+icon('CalendarDays')+dateLabel(o.start)+' – '+dateLabel(o.end)+'</div><div class="terms"><strong>Terms &amp; conditions</strong><p>'+esc(o.terms)+'</p></div><div class="actions">'+(status==='Active'?(o.code?action('Apply offer & order',"activateOffer('"+o.id+"')"):btn(o.cta||'Book a table','reserve')):action('Back to offers','closeModal()','ghost'))+'</div></div></div>',true)
+function offerDetail(i,fromSheet=false){
+ let o=db.offers.find(x=>x.id===i);if(!o)return;const returnFocus=fromSheet?modalFocus:null;hideOfferPopup(false);let status=offerStatus(o);
+ modal('<div class="detail-layout offer-detail"><div class="detail-photo">'+photo(o.image,o.title)+'</div><div class="detail-content">'+eyebrow(o.code?'Dine-in ordering offer':'Dining offer')+'<h2>'+esc(o.title)+'</h2><div class="detail-priceline">'+(o.code?'<span class="pill red">'+esc(o.discount)+'</span><span class="offer-code">'+icon('Tag')+esc(o.code)+'</span>':'<span class="price">'+money(o.price)+'</span><del>'+money(o.old)+'</del><span class="pill red">'+esc(status==='Active'?o.discount:status)+'</span>')+'</div><p>'+esc(o.description)+'</p><div class="offer-date">'+icon('CalendarDays')+dateLabel(o.start)+' – '+dateLabel(o.end)+'</div><div class="terms"><strong>Terms &amp; conditions</strong><p>'+esc(o.terms)+'</p></div><div class="actions">'+(status==='Active'?(o.code?action('Apply offer & order',"activateOffer('"+o.id+"')"):btn(o.cta||'Book a table','reserve')):action('Back to offers','closeModal()','ghost'))+(fromSheet?action('All offers','drawer()','ghost'):'')+'</div></div></div>',true);
+ if(returnFocus?.isConnected)modalFocus=returnFocus;
 }
 function activateOffer(i){let o=activeOffers().find(x=>x.id===i&&x.code);if(!o)return;promoCode=o.code;try{sessionStorage.setItem('kt-promo',promoCode)}catch{};closeModal();if(route==='menu')render();else location.hash='#menu';toast('Offer applied. Your discount will appear in your order.')}
 try{promoCode=sessionStorage.getItem('kt-promo')||''}catch{}
-function hideOfferPopup(mark=true){clearTimeout(offerTimer);$('#offer-pop').innerHTML='';offerVisible=false;if(mark){try{sessionStorage.setItem('kt-offer-session-v3','1')}catch{}}}
-function showOfferPopup(){
- if(route!=='home'||!db.settings.popup||$('#overlay').innerHTML||offerVisible||window.scrollY>innerHeight*.85)return;
- let o=onlineOffer()||activeOffers()[0];if(!o)return;offerVisible=true;
- $('#offer-pop').innerHTML='<aside class="offer-popup" aria-label="Special offer"><button class="popup-close" aria-label="Dismiss special offer" onclick="hideOfferPopup()">'+icon('X')+'</button><div class="offer-popup-photo">'+photo(o.image,o.title)+'<span>'+esc(o.discount)+'</span></div><div class="offer-popup-body"><h3>'+esc(o.title)+'</h3><p>'+esc(o.code?'Use '+o.code+' on your dine-in table order.':o.discount+' until '+dateLabel(o.end))+ '</p><button class="popup-action" onclick="hideOfferPopup();offerDetail(\''+o.id+'\')">View offer</button></div></aside>';
- try{sessionStorage.setItem('kt-offer-session-v3','1')}catch{}
+function markOffersSeen(){try{sessionStorage.setItem('kt-offer-session-v4','1')}catch{}}
+function hideOfferPopup(mark=true){
+ clearTimeout(offerTimer);
+ if($('#overlay .offers-sheet'))closeModal();
+ $('#offer-pop').innerHTML='';
+ if(mark)markOffersSeen();
 }
+function offerSheetCard(o){
+ const details='<button class="sheet-offer-action" type="button" onclick="offerDetail(\''+o.id+'\',true)">'+(o.code?'View &amp; apply':'View offer')+'</button>';
+ return '<article class="sheet-offer"><div class="sheet-offer-photo">'+photo(o.image,o.title)+'<span class="sheet-offer-discount">'+esc(o.discount)+'</span></div><div class="sheet-offer-body"><span class="sheet-offer-date">'+icon('CalendarDays')+' Until '+esc(dateLabel(o.end))+'</span><h3>'+esc(o.title)+'</h3>'+(o.code?'<div class="sheet-offer-amount"><span class="sheet-promo-code">'+icon('Tag')+' '+esc(o.code)+'</span></div>':'<div class="sheet-offer-amount"><strong>'+money(o.price)+'</strong>'+(Number(o.old)>Number(o.price)?'<del>'+money(o.old)+'</del>':'')+'</div>')+'<p>'+esc(o.description)+'</p>'+details+'</div></article>';
+}
+function openOfferSheet(automatic=false){
+ clearTimeout(offerTimer);
+ const offers=activeOffers();if(automatic&&(!offers.length||route!=='home'||!db.settings.popup||$('#overlay').innerHTML||window.scrollY>innerHeight*.85))return;
+ const existing=$('#overlay [role="dialog"]'),focus=existing?modalFocus:document.activeElement;
+ modalFocus=focus;dismissOrderFeedback();
+ $('#overlay').innerHTML='<div class="modal-backdrop offer-sheet-backdrop" onclick="if(event.target===this)hideOfferPopup()"><section class="offers-sheet" role="dialog" aria-modal="true" aria-labelledby="offers-sheet-title"><header class="offers-sheet-header"><div><h2 id="offers-sheet-title">Special offers</h2><p>'+(offers.length?offers.length+' '+(offers.length===1?'offer':'offers')+' available for dine-in':'No active offers at the moment.')+'</p></div><button type="button" class="sheet-close" aria-label="Close special offers" onclick="hideOfferPopup()">'+icon('X')+'</button></header><div class="offers-sheet-content">'+(offers.length?'<div class="sheet-offer-grid">'+offers.map(offerSheetCard).join('')+'</div>':'<p class="sheet-empty">Check the menu for our regular dishes.</p>')+'</div><footer class="offers-sheet-footer"><button type="button" class="btn ghost" onclick="hideOfferPopup()">Continue browsing</button>'+(route!=='offers'?'<a class="btn" href="#offers" onclick="hideOfferPopup()">View all offers</a>':'')+'</footer></section></div>';
+ document.body.style.overflow='hidden';
+ markOffersSeen();$('#overlay .sheet-close')?.focus({preventScroll:true});
+}
+function drawer(){openOfferSheet(false)}
+function showOfferPopup(){openOfferSheet(true)}
 function scheduleOffer(){
  clearTimeout(offerTimer);if(route!=='home'||!db.settings.popup||db.settings.popupFrequency==='On request'||!activeOffers().length)return;
- let seen=false;try{seen=sessionStorage.getItem('kt-offer-session-v3')==='1'}catch{}
- if(db.settings.popupFrequency==='Always on homepage'||!seen)offerTimer=setTimeout(showOfferPopup,6500)
+ let seen=false;try{seen=sessionStorage.getItem('kt-offer-session-v4')==='1'}catch{}
+ if(db.settings.popupFrequency==='Always on homepage'||!seen)offerTimer=setTimeout(showOfferPopup,5500)
 }
 const tablePickerOpen={menu:false,cart:false,checkout:false};
 const tableDraft={menu:diningTable,cart:diningTable,checkout:diningTable};
@@ -288,10 +375,11 @@ function openCart(){
  clearTimeout(toastTimer);$('#toast').innerHTML='';hideOfferPopup(false);modalFocus=document.activeElement;$('#overlay').innerHTML='<div class="modal-backdrop cart-backdrop" onclick="if(event.target===this)closeModal()"><aside class="drawer cart-drawer" aria-modal="true" role="dialog" aria-label="Your table order"><div class="drawer-head"><div><h2>Your order</h2><span id="cart-header-count">'+cartCount()+' items</span></div><button aria-label="Close order" onclick="closeModal()">'+icon('X')+'</button></div><div class="drawer-content" id="cart-content"></div></aside></div>';document.body.style.overflow='hidden';renderCartContent();$('#overlay .drawer-head button')?.focus();
 }
 function renderCartContent(){
- let container=$('#cart-content');if(!container)return;$('#cart-header-count').textContent=cartCount()+' '+(cartCount()===1?'item':'items');
- container.innerHTML=cartCount()?'<div class="cart-fulfillment">'+tableControls('cart')+'</div><div class="cart-list">'+cartList()+'</div><div class="cart-summary"><h3>Order summary</h3><label class="field"><span>Kitchen instructions (optional)</span><textarea rows="2" maxlength="200" placeholder="E.g. serve dishes together" oninput="tableNote=this.value">'+esc(tableNote)+'</textarea></label>'+promoField('cart')+summaryRows()+'<button type="button" class="btn block" onclick="sendTableOrder()">'+icon('ConciergeBell')+' Send order to kitchen</button><button class="continue-shopping" onclick="closeModal()">Continue browsing</button></div>':'<div class="empty-bag">'+icon('UtensilsCrossed')+'<h3>Something delicious awaits.</h3><p>'+(diningTable?'Your order is empty. Add dishes from the menu.':'Choose your table first, then add dishes from the menu.')+'</p>'+(diningTable?btn('Explore the menu','menu'):action('Choose your table','requestTableSelection()'))+'</div>';
+ let container=$('#cart-content');if(!container)return;const oldScroll=container.scrollTop;$('#cart-header-count').textContent=cartCount()+' '+(cartCount()===1?'item':'items');
+ container.innerHTML=cartCount()?'<div class="cart-fulfillment">'+tableControls('cart')+'</div><div class="cart-list">'+cartList()+'</div>'+recommendationSection('cart',null,2)+'<p id="cart-add-status" class="cart-add-status" role="status" aria-live="polite"></p><div class="cart-summary"><h3>Order summary</h3><label class="field"><span>Kitchen instructions (optional)</span><textarea rows="2" maxlength="200" placeholder="E.g. serve dishes together" oninput="tableNote=this.value">'+esc(tableNote)+'</textarea></label>'+promoField('cart')+summaryRows()+'<button type="button" class="btn block" onclick="sendTableOrder()">'+icon('ConciergeBell')+' Send order to kitchen</button><button class="continue-shopping" onclick="closeModal()">Continue browsing</button></div>':'<div class="empty-bag">'+icon('UtensilsCrossed')+'<h3>Something delicious awaits.</h3><p>'+(diningTable?'Your order is empty. Add dishes from the menu.':'Choose your table first, then add dishes from the menu.')+'</p>'+(diningTable?btn('Explore the menu','menu'):action('Choose your table','requestTableSelection()'))+'</div>';
+ container.scrollTop=oldScroll;
 }
-function checkoutSummary(){return '<h3>Your order <span>'+cartCount()+' '+(cartCount()===1?'item':'items')+'</span></h3><div class="checkout-items">'+currentCart().map(({item,menu})=>'<div><img src="'+imgURL(menu.image)+'" alt=""><span><b>'+esc(menu.name)+'</b><small>Qty '+item.qty+(item.note?' · '+esc(item.note):'')+'</small></span><strong>'+money(menu.price*item.qty)+'</strong></div>').join('')+'</div><button class="text-btn" onclick="openCart()">Edit order</button><div class="divider"></div>'+promoField('checkout')+summaryRows()}
+function checkoutSummary(){return '<h3>Your order <span>'+cartCount()+' '+(cartCount()===1?'item':'items')+'</span></h3><div class="checkout-items">'+currentCart().map(({item,menu})=>'<div><img src="'+imgURL(menu.image)+'" alt=""><span><b>'+esc(menu.name)+'</b><small>Qty '+item.qty+(item.note?' · '+esc(item.note):'')+'</small></span><strong>'+money(menu.price*item.qty)+'</strong></div>').join('')+'</div><button class="text-btn" onclick="openCart()">Edit order</button><div class="divider"></div>'+recommendationSection('checkout',null,2)+promoField('checkout')+summaryRows()}
 function checkoutPage(){if(!cartCount())return '<section class="section"><div class="wrap"><div class="empty-bag">'+icon('UtensilsCrossed')+'<h1>Your order is empty.</h1><p>Choose something delicious from our menu to get started.</p>'+btn('Browse the menu','menu')+'</div></div></section>';
  return '<section class="checkout-page"><div class="wrap"><div class="breadcrumb"><a href="#menu">Menu</a><span>/</span><span>Review order</span></div><div class="checkout-heading"><h1>Review your table order.</h1><p>Order while dining at the restaurant.</p></div><div class="checkout-layout"><div class="checkout-form form-card"><h2>Where are you seated?</h2>'+tableControls('checkout')+'<div class="divider"></div><label class="field"><span>Kitchen instructions (optional)</span><textarea maxlength="200" oninput="tableNote=this.value">'+esc(tableNote)+'</textarea></label><p class="cost-note">No online payment. Your bill is settled at the restaurant.</p><button type="button" class="btn block" onclick="sendTableOrder()">'+icon('ConciergeBell')+' Send order to kitchen</button></div><aside id="checkout-summary" class="checkout-summary">'+checkoutSummary()+'</aside></div></div></section>'
 }
@@ -305,7 +393,7 @@ function sendTableOrder(){
 const orderStages=['New','Accepted','Preparing','Ready','Served','Cancelled'];
 function trackPage(){
  let o=lastOrderRef?db.orders.find(x=>x.id.toUpperCase()===lastOrderRef.toUpperCase()):null;
- return '<section class="section track-page"><div class="wrap"><div class="breadcrumb"><a href="#home">Home</a><span>/</span><span>Order tracking</span></div><div class="track-container"><h1>Your table order.</h1><p>Follow your dishes from the kitchen to your table.</p><form class="tracking-form" onsubmit="event.preventDefault();lastOrderRef=this.elements.reference.value.trim();render()"><label class="field"><span>Order reference</span><input name="reference" required placeholder="KT-O-…" value="'+esc(lastOrderRef)+'"></label><button class="btn" type="submit">Track order</button></form>'+(o?'<div class="track-result"><div class="track-result-head">'+icon('CircleCheck')+'<div><h2>'+ (o.status==='New'?'Order request received.':esc(o.status))+'</h2><p>'+esc(o.id)+' · Table '+esc(o.table)+'</p></div>'+orderStatus(o.status)+'</div><p>Your order is recorded for table '+esc(o.table)+'. This prototype simulates the kitchen workflow in this browser; no real food is prepared.</p><div class="order-progress">'+(o.status==='Cancelled'?'<p>Order cancelled in demo.</p>':orderStages.slice(0,5).map((stage,i)=>'<div class="'+(i<=orderStages.indexOf(o.status)?'done':'')+'"><span>'+icon(i<=orderStages.indexOf(o.status)?'Check':'CircleHelp')+'</span><b>'+stage+'</b></div>').join(''))+'</div><div class="checkout-items">'+o.items.map(m=>'<div><img src="'+imgURL(m.image)+'" alt=""><span><b>'+esc(m.name)+'</b><small>Qty '+m.quantity+'</small></span><strong>'+money(m.price*m.quantity)+'</strong></div>').join('')+'</div><div class="cost-lines"><div><span>Food subtotal</span><strong>'+money(o.subtotal)+'</strong></div>'+(o.discount?'<div class="discount-line"><span>Offer discount'+(o.promo?' ('+esc(o.promo)+')':'')+'</span><strong>− '+money(o.discount)+'</strong></div>':'')+'<div class="cost-total"><span>Total</span><strong>'+money(o.total)+'</strong></div></div><div class="actions">'+btn('Order more dishes','menu')+btn('View staff order queue','admin/orders','ghost')+'</div></div>':lastOrderRef?'<p class="note">No order with this reference was found in this browser. Check your reference and try again.</p>':'')+'</div></div></section>'
+ return '<section class="section track-page"><div class="wrap"><div class="breadcrumb"><a href="#home">Home</a><span>/</span><span>Order tracking</span></div><div class="track-container"><h1>Your table order.</h1><p>Follow your dishes from the kitchen to your table.</p><form class="tracking-form" onsubmit="event.preventDefault();lastOrderRef=this.elements.reference.value.trim();render()"><label class="field"><span>Order reference</span><input name="reference" required placeholder="KT-O-…" value="'+esc(lastOrderRef)+'"></label><button class="btn" type="submit">Track order</button></form>'+(o?'<div class="track-result"><div class="track-result-head">'+icon('CircleCheck')+'<div><h2>'+ (o.status==='New'?'Order request received.':esc(o.status))+'</h2><p>'+esc(o.id)+' · Table '+esc(o.table)+'</p></div>'+orderStatus(o.status)+'</div><p>Your order is recorded for table '+esc(o.table)+'. This prototype simulates the kitchen workflow in this browser; no real food is prepared.</p><div class="order-progress">'+(o.status==='Cancelled'?'<p>Order cancelled in demo.</p>':orderStages.slice(0,5).map((stage,i)=>'<div class="'+(i<=orderStages.indexOf(o.status)?'done':'')+'"><span>'+icon(i<=orderStages.indexOf(o.status)?'Check':'CircleHelp')+'</span><b>'+stage+'</b></div>').join(''))+'</div><div class="checkout-items">'+o.items.map(m=>'<div><img src="'+imgURL(m.image)+'" alt=""><span><b>'+esc(m.name)+'</b><small>Qty '+m.quantity+'</small></span><strong>'+money(m.price*m.quantity)+'</strong></div>').join('')+'</div><div class="cost-lines"><div><span>Food subtotal</span><strong>'+money(o.subtotal)+'</strong></div>'+(o.discount?'<div class="discount-line"><span>Offer discount'+(o.promo?' ('+esc(o.promo)+')':'')+'</span><strong>− '+money(o.discount)+'</strong></div>':'')+'<div class="cost-total"><span>Total</span><strong>'+money(o.total)+'</strong></div></div>'+recommendationSection('track',o,3)+'<div class="actions">'+btn('Order more dishes','menu')+btn('View staff order queue','admin/orders','ghost')+'</div></div>':lastOrderRef?'<p class="note">No order with this reference was found in this browser. Check your reference and try again.</p>':'')+'</div></div></section>'
 }
 adminNav.splice(1,0,['orders','Table orders','ShoppingBag'],['tables','Tables & seating','LayoutDashboard']);
 adminNav.splice(adminNav.findIndex(x=>x[0]==='pages'),0,['testimonials','Testimonials','Quote']);
@@ -338,7 +426,7 @@ function syncHeaderGlass(){
 let headerFrame=0;
 function scheduleHeaderGlass(){
  if(headerFrame)return;
- headerFrame=requestAnimationFrame(()=>{headerFrame=0;syncHeaderGlass();if(offerVisible&&window.scrollY>innerHeight*.85&&!$('#offer-pop').contains(document.activeElement))hideOfferPopup(true)});
+ headerFrame=requestAnimationFrame(()=>{headerFrame=0;syncHeaderGlass()});
 }
 window.addEventListener('resize',scheduleHeaderGlass,{passive:true});
 window.addEventListener('scroll',scheduleHeaderGlass,{passive:true});

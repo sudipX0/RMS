@@ -1,5 +1,5 @@
 THE KATHMANDU - RESTAURANT & BAR
-Local source and assets export | Final prototype, version 12
+Local source and assets export | Final prototype, version 14
 
 QUICK START (WINDOWS)
 1. Right-click the ZIP and choose Extract All. Extract the entire archive.
@@ -24,6 +24,11 @@ one is busy. Open the exact address printed in the terminal.
 For Python on Windows, you can also run: py -3 serve.py
 Use Ctrl+C in the terminal to stop the server.
 
+VERSION 14 UPDATE
+- Special offers slide in from the right as a dismissible full-height sidebar.
+- Contextual dish and drink recommendations appear during dine-in ordering.
+- Post-order extras create a separate draft order for the same table.
+
 PROJECT STRUCTURE
     dist/index.html        Application entry point
     dist/style.css         Base typography, foundations, layout and components
@@ -32,8 +37,6 @@ PROJECT STRUCTURE
     dist/experience.js     Guest interactions, ordering, floor plan, slideshow
     dist/icons.js          Local icon definitions
     dist/assets/           All original site images, fonts and license files
-    dist/404.html          Branded page for unknown addresses (GitHub Pages)
-    dist/.nojekyll         Stops Jekyll from processing the published folder
     dist/robots.txt        Crawler instructions
     serve.py               Zero-dependency Python local server
     server.mjs             Zero-dependency Node.js local server
@@ -48,41 +51,6 @@ the browser. There is no compile or build step. Replace image files
 in dist/assets/ or update the references in the JavaScript.
 The included source is the exact finalized website version, with only
 the separate local server and convenience launchers added.
-
-PUBLISHING TO GITHUB PAGES (CLIENT REVIEW LINK)
-The site is published from the dist/ folder by the workflow in
-.github/workflows/deploy-pages.yml. You need a GitHub account and a
-free repository; no other setup, build step or paid service is required.
-
-FIRST-TIME SETUP
-1. Create a new repository on GitHub (for example "the-kathmandu"),
-   then connect this folder to it from a terminal in the project folder:
-       git remote add origin https://github.com/<your-name>/<repo>.git
-       git push -u origin main
-   This folder is already a git repository on the main branch with an
-   initial commit. If you start again from a fresh copy of the ZIP, run
-   "git init", "git add ." and "git commit -m ..." before the push.
-2. In the repository open Settings > Pages and set Source to
-   "GitHub Actions". The deploy workflow runs automatically.
-3. When the workflow finishes (Actions tab), the site is live at
-       https://<your-name>.github.io/<repo>/
-   or https://<your-name>.github.io/ if you named the repository
-   <your-name>.github.io.
-4. Share that address with the client. The link preview shows the
-   restaurant card because the published address is stamped into the
-   social preview tags during deployment.
-
-UPDATING THE SITE
-- Edit the files in dist/, commit and push. GitHub Pages redeploys
-  automatically on every push to main.
-- Visitor edits made in the Staff CMS stay in the visitor's own browser.
-  They never change the published site. To change the published content,
-  edit the seed content in dist/app.js (the "defaults" object) and push.
-- dist/robots.txt asks search engines not to index the site, which suits a
-  review prototype. If the restaurant later wants the site found on
-  Google, change "Disallow: /" to "Allow: /".
-- A custom domain can be added later in Settings > Pages > Custom
-  domain. No code change is required.
 
 DEMO DATA AND LIMITATIONS
 - Orders, table availability, reservation requests, offers and CMS
@@ -108,4 +76,4 @@ license files in dist/assets/. Restaurant imagery is illustrative.
 Site hosting credentials, deployment metadata and Git history are not
 included because they are unnecessary for local operation.
 
-Source revision: 41775e49c4fe98e90522a725de722d08fdd7d406
+Source revision: 883d24b43f84e177dc0af1aad295bc871ee666f6
