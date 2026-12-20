@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f1915">
+<title>Page not found | The Kathmandu</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Kathmandu Display;src:url(assets/fonts/display-bold.woff) format("woff");font-weight:700;font-display:swap}
+@font-face{font-family:Kathmandu Sans;src:url(assets/fonts/body.woff) format("woff");font-weight:400;font-display:swap}
+@font-face{font-family:Kathmandu UI;src:url(assets/fonts/ui-bold.woff) format("woff");font-weight:700;font-display:swap}
+:root{--wine:#782d3b;--wine-hover:#57202c;--paper:#fcf9f3;--ink:#26201c;--muted:#645b51;--gold:#edc48a}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:36px 24px;background:var(--paper);color:var(--ink);font:400 16px/1.65 "Kathmandu Sans",Arial,sans-serif;text-align:center}
+.card{max-width:520px}
+.mark{width:56px;height:56px;margin:0 auto 26px;color:var(--wine)}
+.eyebrow{font:700 11px/1.4 "Kathmandu UI",Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+h1{font:700 clamp(2.5rem,8vw,3.5rem)/1.02 "Kathmandu Display",Georgia,serif;margin:16px 0 14px;letter-spacing:-.02em}
+p{color:var(--muted);margin:0 0 30px}
+a.btn{display:inline-block;background:var(--wine);color:#fff;text-decoration:none;font:700 14px/1 "Kathmandu UI",Arial,sans-serif;padding:17px 30px;border-radius:3px}
+a.btn:hover{background:var(--wine-hover)}
+small{display:block;margin-top:28px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<main class="card">
+  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="miter">
+    <path d="M32 11 43 24H21Z"/><path d="M32 22 51 41H13Z"/><path d="M27 41v12M37 41v12"/><path d="M14 53h36"/>
+  </svg>
+  <div class="eyebrow">The Kathmandu</div>
+  <h1>This page is not on the menu.</h1>
+  <p>The address you followed does not exist. Let us take you back to the restaurant.</p>
+  <a class="btn" href="https://the-kathmandu.github.io/#home">Return to the homepage</a>
+  <small>Client review prototype &middot; The Kathmandu Restaurant &amp; Bar</small>
+</main>
+</body>
+</html>

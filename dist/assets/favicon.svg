@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="The Kathmandu">
+  <rect width="64" height="64" rx="13" fill="#fcf9f3"/>
+  <g fill="none" stroke="#782d3b" stroke-width="3.2" stroke-linejoin="miter">
+    <path d="M32 11 43 24H21Z"/>
+    <path d="M32 22 51 41H13Z"/>
+    <path d="M27 41v12M37 41v12"/>
+    <path d="M14 53h36"/>
+  </g>
+</svg>

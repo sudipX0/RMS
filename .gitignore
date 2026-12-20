@@ -1,0 +1,19 @@
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor and IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local logs and scratch files
+*.log
+npm-debug.log*
+
+# Node modules (this project has no dependencies, but keep the tree clean)
+node_modules/
+
+# NOTE: dist/ is the published website and must be committed.

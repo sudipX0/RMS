@@ -1,0 +1,63 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Publish site
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Resolve published address
+        id: site
+        run: |
+          owner='${{ github.repository_owner }}'
+          repo='${{ github.event.repository.name }}'
+          if [ "$repo" = "$owner.github.io" ]; then
+            url="https://$owner.github.io"
+          else
+            url="https://$owner.github.io/$repo"
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Publishing to $url"
+
+      - name: Stamp published address into meta tags
+        env:
+          SITE_URL: ${{ steps.site.outputs.url }}
+        run: |
+          cd dist
+          for file in index.html 404.html; do
+            [ -f "$file" ] || continue
+            sed -i "s|https://the-kathmandu.github.io|$SITE_URL|g" "$file"
+          done
+          grep -c "$SITE_URL" index.html || echo "note: placeholder not found in index.html"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: './dist'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
