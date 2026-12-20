@@ -1,5 +1,5 @@
 THE KATHMANDU - RESTAURANT & BAR
-Local source and assets export | Final prototype, version 15
+Local source and assets export | Final prototype, version 19
 
 QUICK START (WINDOWS)
 1. Right-click the ZIP and choose Extract All. Extract the entire archive.
@@ -24,11 +24,19 @@ one is busy. Open the exact address printed in the terminal.
 For Python on Windows, you can also run: py -3 serve.py
 Use Ctrl+C in the terminal to stop the server.
 
-VERSION 15 UPDATE
-- Special offers slide in from the right as a floating promotional gallery
-  with a featured offer and concise clickable dining deals.
-- Contextual dish and drink recommendations appear during dine-in ordering.
-- Post-order extras create a separate draft order for the same table.
+VERSION 19 UPDATE
+- The navbar uses an icon-only order button, retaining the order count
+  and accessible label. All sidebar functionality remains unchanged.
+- The Your order sidebar consolidates the cart, active and past orders.
+  Customers can send orders and track them without leaving the menu.
+- Active and past orders expand to display item quantities, amounts,
+  table assignments and five-stage kitchen progress. Status text uses
+  subtle dots rather than pill-shaped status labels.
+- Table selection remains optional; staff can assign a table and update
+  statuses through the demo CMS. Served and cancelled orders appear
+  under Past. Order history persists in the current browser.
+- Contextual add-ons, promo codes and the sticky order-total / send
+  button are included in the drawer. The other site designs remain.
 
 PROJECT STRUCTURE
     dist/index.html        Application entry point
@@ -77,4 +85,4 @@ license files in dist/assets/. Restaurant imagery is illustrative.
 Site hosting credentials, deployment metadata and Git history are not
 included because they are unnecessary for local operation.
 
-Source revision: e4d11d4d136cdf8590eea10332d6d070f3e02c28
+Source revision: e2f709a7ea77d3234888aec6b197376fea29612e
